@@ -2,26 +2,105 @@
 
 Blog pessoal em Next.js, Postgres e Drizzle.
 
-## Configuração local
+## Configuração local com Neon
 
-```bash
+O projeto pode ser usado com o banco hospedado no Neon. **Não é necessário iniciar Docker** para essa opção.
+
+### Pré-requisitos
+
+- Node.js 20.12 ou superior.
+- Conta no Neon com um banco Postgres criado.
+- npm (incluído no Node.js).
+- Opcional: Docker apenas para a opção de banco PostgreSQL local descrita abaixo.
+
+### Passo a passo
+
+1. Abra o terminal na pasta raiz do projeto:
+
+```powershell
+cd "C:\Users\samyr\OneDrive\Área de Trabalho\Documentos\Projetos Pessoais\Blog POV"
+```
+
+Confirme que o terminal está na pasta correta antes de executar os próximos comandos:
+
+```powershell
+Get-Location
+```
+
+2. Instale as dependências:
+
+```powershell
 npm install
-cp .env.example .env.local
+```
+
+3. Crie o arquivo de ambiente local:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+No Terminal do PowerShell ou no terminal integrado do VS Code, o comando acima cria `.env.local` a partir de `.env.example`. Se estiver usando o Prompt de Comando (`cmd.exe`), use `copy .env.example .env.local`.
+
+4. No painel do Neon, copie as duas strings de conexão do banco:
+
+- A URL do pooler para `DATABASE_URL`.
+- A URL direta, sem `-pooler`, para `DATABASE_URL_UNPOOLED`.
+
+Preencha o `.env.local`:
+
+```dotenv
+DATABASE_URL='postgresql://usuario:senha@host-pooler.neon.tech/neondb?sslmode=require&channel_binding=require'
+DATABASE_URL_UNPOOLED='postgresql://usuario:senha@host.neon.tech/neondb?sslmode=require&channel_binding=require'
+SITE_URL=http://localhost:3000
+ADMIN_PASSWORD_HASH=
+ADMIN_TOTP_SECRET=
+BLOB_READ_WRITE_TOKEN=
+```
+
+Substitua os valores de exemplo pelas strings fornecidas pelo Neon. Não use aspas dentro das próprias credenciais e não envie esse arquivo para o Git.
+
+5. Gere a senha de administrador e o segredo TOTP:
+
+```powershell
 npm run admin:criar
+```
+
+Digite uma frase longa com 14 caracteres ou mais. O comando imprime duas linhas no formato `ADMIN_PASSWORD_HASH=...` e `ADMIN_TOTP_SECRET=...`. Cole essas linhas no `.env.local`, substituindo os valores vazios. Depois, cadastre a URI ou a chave TOTP exibida no comando em um aplicativo autenticador.
+
+6. Crie as tabelas no Neon:
+
+```powershell
 npm run db:push
+```
+
+Confira no console do Neon, em **Tables**, se existem `posts`, `sessoes`, `tentativas_login` e `totp_usado`.
+
+7. Inicie o servidor de desenvolvimento:
+
+```powershell
 npm run dev
 ```
 
-Preencha `DATABASE_URL`, `SITE_URL`, `ADMIN_PASSWORD_HASH` e `ADMIN_TOTP_SECRET` no `.env.local`.
-Para enviar capas localmente, conecte uma Vercel Blob Store ao projeto e configure também `BLOB_READ_WRITE_TOKEN` no `.env.local`.
+Abra `http://localhost:3000`. O painel administrativo fica em `http://localhost:3000/admin`.
 
-Postgres local:
+### Banco PostgreSQL local com Docker
 
-```bash
+Essa opção substitui o Neon e não é necessária para o fluxo acima.
+
+Com Docker Desktop iniciado, execute na raiz do projeto:
+
+```powershell
 docker run -d --name blog-db -e POSTGRES_PASSWORD=troque -e POSTGRES_DB=blog -p 5432:5432 postgres:17
 ```
 
-URL de exemplo: `postgres://postgres:troque@localhost:5432/blog?sslmode=disable`.
+Configure no `.env.local`:
+
+```dotenv
+DATABASE_URL='postgres://postgres:troque@localhost:5432/blog?sslmode=disable'
+DATABASE_URL_UNPOOLED='postgres://postgres:troque@localhost:5432/blog?sslmode=disable'
+```
+
+Depois execute `npm run db:push` e `npm run dev`. Para enviar capas localmente, conecte uma Vercel Blob Store ao projeto e configure `BLOB_READ_WRITE_TOKEN` no `.env.local`.
 
 ## Deploy
 
