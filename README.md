@@ -1,5 +1,7 @@
 # Pontos de Vista
 
+O site está publicado em: https://blogpov-five.vercel.app/
+
 Blog pessoal em Next.js, Postgres e Drizzle.
 
 ## Configuração local com Neon
