@@ -3,7 +3,7 @@ export const SITE = {
   inicial: "P",
   slogan: "Ideias pessoais, ditas em voz alta.",
   descricao: "Um espaço pessoal para pensar em público: opiniões, reflexões e argumentos sobre o mundo, a tecnologia e a vida.",
-  autor: "Seu Nome",
+  autor: "Odinalro Melo",
   url: process.env.SITE_URL ?? "http://localhost:3000",
   fusoHorario: "America/Manaus",
   heroTitulo: ["Reflexão.", "Opinião."],

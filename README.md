@@ -108,6 +108,23 @@ Depois execute `npm run db:push` e `npm run dev`. Para enviar capas localmente, 
 
 Crie o banco no Neon, execute `npm run db:push` com `DATABASE_URL`, configure as variáveis necessárias no projeto da Vercel e faça o deploy.
 
+Na Vercel, abra **Project Settings > Environment Variables** e cadastre estas variáveis para os ambientes **Production**, **Preview** e **Development**:
+
+```dotenv
+DATABASE_URL='postgresql://usuario:senha@host-pooler.neon.tech/neondb?sslmode=require&channel_binding=require'
+DATABASE_URL_UNPOOLED='postgresql://usuario:senha@host.neon.tech/neondb?sslmode=require&channel_binding=require'
+SITE_URL=https://seu-dominio.vercel.app
+ADMIN_PASSWORD_HASH=scrypt....
+ADMIN_TOTP_SECRET=...
+BLOB_READ_WRITE_TOKEN=
+```
+
+`DATABASE_URL` e `DATABASE_URL_UNPOOLED` são opcionais para o build, mas ambas devem apontar para o mesmo banco Neon.
+`SITE_URL` deve usar o domínio HTTPS definitivo do projeto.
+`BLOB_READ_WRITE_TOKEN` é obrigatório somente se o upload de capas estiver em uso.
+
+Após cadastrar ou alterar as variáveis, vá em **Deployments**, abra o menu do último deployment e selecione **Redeploy**. Em **Redeploy**, confirme o uso das variáveis atualizadas. Alterar uma variável não atualiza automaticamente um deployment já concluído.
+
 Para capas: no painel da Vercel, crie uma Blob Store com acesso **público**, marque a opção para adicionar `BLOB_READ_WRITE_TOKEN` e conecte a store aos ambientes desejados. Para desenvolvimento local, adicione esse token ao `.env.local` ou use `vercel env pull`. Nunca versione ou compartilhe o token. O painel aceita JPEG, PNG e WebP de até 5 MB; o envio exige uma sessão administrativa válida.
 
 ### VPS

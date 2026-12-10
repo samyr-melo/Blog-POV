@@ -39,7 +39,7 @@ export default async function PaginaPost({ params }: { params: Promise<{ slug: s
       <Capa url={post.capaUrl} semente={post.slug} alt={post.titulo} prioridade className="artigo-capa" />
       <Markdown conteudo={post.conteudo} />
       <footer className="artigo-rodape">
-        <p>Escrito por {SITE.autor}. Este texto expressa uma opinião pessoal.</p>
+        <p>Escrito por {SITE.autor}. Este texto expressa uma reflexão pessoal.</p>
         <Link className="botao fantasma" href="/">← Voltar ao início</Link>
       </footer>
     </article>
