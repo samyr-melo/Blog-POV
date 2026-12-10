@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="espaco" cx="32%" cy="28%" r="78%">
+      <stop offset="0" stop-color="#5d6cff"/>
+      <stop offset=".55" stop-color="#241a62"/>
+      <stop offset="1" stop-color="#09091a"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#espaco)"/>
+  <circle cx="48" cy="14" r="1.8" fill="#fff"/>
+  <circle cx="18" cy="12" r="1.2" fill="#cbd1ff"/>
+  <circle cx="53" cy="29" r="1.1" fill="#cbd1ff"/>
+  <circle cx="12" cy="46" r="1.5" fill="#fff"/>
+  <circle cx="32" cy="34" r="15" fill="#f4c98a"/>
+  <ellipse cx="32" cy="34" rx="24" ry="7" fill="none" stroke="#ddd9ff" stroke-width="4" transform="rotate(-18 32 34)"/>
+  <circle cx="27" cy="29" r="3" fill="#d89d62" opacity=".75"/>
+  <circle cx="38" cy="38" r="4" fill="#d89d62" opacity=".6"/>
+</svg>
