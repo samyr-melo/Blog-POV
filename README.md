@@ -1,143 +1,199 @@
-# Pontos de Vista
+# 📝 Pontos de Vista
 
-O site está publicado em: https://blogpov-five.vercel.app/
+![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
-Blog pessoal em Next.js, Postgres e Drizzle.
+🔗 **Site no ar:** https://blogpov-five.vercel.app
 
-## Configuração local com Neon
+<!-- Adicione aqui um print da página inicial e outro do painel administrativo -->
+<!-- ![Página inicial](docs/home.png) -->
 
-O projeto pode ser usado com o banco hospedado no Neon. **Não é necessário iniciar Docker** para essa opção.
+## Sobre o projeto
+
+**Pontos de Vista** é um blog pessoal com um painel administrativo próprio para escrever, editar e publicar textos sobre sociedade, tecnologia, cultura, filosofia e cotidiano.
+
+### Para que serve
+
+- **Publicar textos:** os textos são escritos em Markdown, organizados por categoria e publicados quando estiverem prontos.
+- **Manter rascunhos privados:** textos em rascunho ficam fora do site, do RSS e do sitemap.
+- **Ser encontrado:** o blog tem busca, categorias, feed RSS e sitemap para mecanismos de busca.
+
+### Por que este projeto existe
+
+Eu queria construir uma aplicação completa, do banco de dados ao deploy, sem usar um serviço pronto de autenticação. O foco principal foi **segurança**: o painel administrativo é a parte mais sensível do sistema, e cada camada de proteção foi implementada e documentada.
+
+## ✨ Funcionalidades
+
+**Site público**
+- Página inicial com texto em destaque e textos recentes
+- Filtro por categoria e busca por texto
+- Página de cada texto, renderizada a partir de Markdown
+- Feed RSS (`/feed.xml`), `sitemap.xml` e `robots.txt`
+
+**Painel administrativo (`/admin`)**
+- Login com senha e código de aplicativo autenticador (2FA)
+- Criar, editar, publicar e excluir textos
+- Upload de imagem de capa (JPEG, PNG ou WebP, até 5 MB)
+
+## 🔒 Segurança
+
+| Proteção | Como foi feita |
+|---|---|
+| Senha | Hash com **scrypt** (senha de no mínimo 14 caracteres) |
+| Dois fatores | **TOTP** (Google Authenticator, Authy etc.), e cada código só pode ser usado uma vez |
+| Sessão | Token aleatório de 32 bytes; o banco guarda só o **hash SHA-256**, nunca o token |
+| Cookie | `HttpOnly`, `SameSite=Strict`, `Secure` e prefixo `__Host-` em produção; expira em 12 horas |
+| Força bruta | Bloqueio após 5 falhas por IP ou 30 falhas no total em 15 minutos, com atraso aleatório na resposta |
+| Autorização | Toda ação administrativa verifica a sessão de novo no servidor |
+| Upload | Confere a origem da requisição, exige sessão válida e restringe tipo, tamanho e nome do arquivo |
+| Conteúdo | O Markdown não aceita HTML puro (`skipHtml`), o que evita XSS |
+| Validação | Dados de entrada validados com **Zod** |
+
+## 🛠️ Tecnologias
+
+| Camada | Tecnologia |
+|---|---|
+| Front-end e back-end | Next.js 16 (App Router e Server Actions), React 19, TypeScript |
+| Banco de dados | PostgreSQL (Neon em produção) |
+| ORM | Drizzle ORM e Drizzle Kit |
+| Validação | Zod |
+| Imagens | Vercel Blob |
+| Deploy | Vercel |
+
+## 🗂️ Estrutura do projeto
+
+```
+src/
+├── app/
+│   ├── (site)/          # páginas públicas: início, busca, categoria, post, sobre
+│   ├── admin/           # painel: login, listagem, criação e edição de posts
+│   ├── api/capas/       # rota de upload de imagens
+│   ├── feed.xml/        # feed RSS
+│   ├── sitemap.ts
+│   └── robots.ts
+├── components/          # componentes visuais
+├── db/                  # conexão e schema do banco (Drizzle)
+└── lib/                 # autenticação, senha, TOTP, limite de tentativas, validação
+scripts/
+└── criar-admin.mjs      # gera o hash da senha e o segredo TOTP
+```
+
+### Banco de dados
+
+```mermaid
+erDiagram
+    posts {
+        serial id PK
+        varchar slug UK
+        varchar titulo
+        varchar resumo
+        text conteudo
+        varchar categoria
+        text capa_url
+        varchar status "rascunho | publicado"
+        timestamp publicado_em
+    }
+    sessoes {
+        varchar id PK "hash do token"
+        timestamp expira_em
+    }
+    tentativas_login {
+        serial id PK
+        varchar chave "ip:x ou global"
+        timestamp criado_em
+    }
+    totp_usado {
+        varchar id PK
+        varchar passo
+    }
+```
+
+## 🚀 Como rodar localmente
 
 ### Pré-requisitos
 
-- Node.js 20.12 ou superior.
-- Conta no Neon com um banco Postgres criado.
-- npm (incluído no Node.js).
-- Opcional: Docker apenas para a opção de banco PostgreSQL local descrita abaixo.
+- Node.js 20.12 ou superior
+- Um banco PostgreSQL: uma conta gratuita no [Neon](https://neon.tech) **ou** Docker
 
 ### Passo a passo
 
-1. Abra o terminal na pasta raiz do projeto:
-
-```powershell
-cd "C:\Users\samyr\OneDrive\Área de Trabalho\Documentos\Projetos Pessoais\Blog POV"
-```
-
-Confirme que o terminal está na pasta correta antes de executar os próximos comandos:
-
-```powershell
-Get-Location
-```
-
-2. Instale as dependências:
-
-```powershell
+```bash
+# 1. Clonar e instalar
+git clone https://github.com/samyr-melo/Blog-POV.git
+cd Blog-POV
 npm install
+
+# 2. Criar o arquivo de ambiente
+cp .env.example .env.local
 ```
 
-3. Crie o arquivo de ambiente local:
+No Windows (PowerShell), use `Copy-Item .env.example .env.local`.
 
-```powershell
-Copy-Item .env.example .env.local
+**3. Configurar o banco**
+
+- **Neon:** copie a URL com pooler para `DATABASE_URL` e a URL direta para `DATABASE_URL_UNPOOLED`.
+- **Docker:** rode o comando abaixo e use a mesma URL nas duas variáveis.
+
+```bash
+docker run -d --name blog-db -e POSTGRES_PASSWORD=troque -e POSTGRES_DB=blog -p 5432:5432 postgres:17
+# DATABASE_URL=postgres://postgres:troque@localhost:5432/blog?sslmode=disable
 ```
 
-No Terminal do PowerShell ou no terminal integrado do VS Code, o comando acima cria `.env.local` a partir de `.env.example`. Se estiver usando o Prompt de Comando (`cmd.exe`), use `copy .env.example .env.local`.
+**4. Criar o administrador**
 
-4. No painel do Neon, copie as duas strings de conexão do banco:
-
-- A URL do pooler para `DATABASE_URL`.
-- A URL direta, sem `-pooler`, para `DATABASE_URL_UNPOOLED`.
-
-Preencha o `.env.local`:
-
-```dotenv
-DATABASE_URL='postgresql://usuario:senha@host-pooler.neon.tech/neondb?sslmode=require&channel_binding=require'
-DATABASE_URL_UNPOOLED='postgresql://usuario:senha@host.neon.tech/neondb?sslmode=require&channel_binding=require'
-SITE_URL=http://localhost:3000
-ADMIN_PASSWORD_HASH=
-ADMIN_TOTP_SECRET=
-BLOB_READ_WRITE_TOKEN=
-```
-
-Substitua os valores de exemplo pelas strings fornecidas pelo Neon. Não use aspas dentro das próprias credenciais e não envie esse arquivo para o Git.
-
-5. Gere a senha de administrador e o segredo TOTP:
-
-```powershell
+```bash
 npm run admin:criar
 ```
 
-Digite uma frase longa com 14 caracteres ou mais. O comando imprime duas linhas no formato `ADMIN_PASSWORD_HASH=...` e `ADMIN_TOTP_SECRET=...`. Cole essas linhas no `.env.local`, substituindo os valores vazios. Depois, cadastre a URI ou a chave TOTP exibida no comando em um aplicativo autenticador.
+Digite uma senha com 14 caracteres ou mais. O comando mostra `ADMIN_PASSWORD_HASH` e `ADMIN_TOTP_SECRET`: cole os dois no `.env.local` e cadastre o segredo TOTP no seu aplicativo autenticador.
 
-6. Crie as tabelas no Neon:
+**5. Criar as tabelas e iniciar**
 
-```powershell
+```bash
 npm run db:push
-```
-
-Confira no console do Neon, em **Tables**, se existem `posts`, `sessoes`, `tentativas_login` e `totp_usado`.
-
-7. Inicie o servidor de desenvolvimento:
-
-```powershell
 npm run dev
 ```
 
-Abra `http://localhost:3000`. O painel administrativo fica em `http://localhost:3000/admin`.
+- Site: http://localhost:3000
+- Painel: http://localhost:3000/admin
 
-### Banco PostgreSQL local com Docker
+### Variáveis de ambiente
 
-Essa opção substitui o Neon e não é necessária para o fluxo acima.
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `DATABASE_URL` | Sim | Conexão com o Postgres (com pooler no Neon) |
+| `DATABASE_URL_UNPOOLED` | Sim | Conexão direta, usada pelo Drizzle Kit |
+| `SITE_URL` | Sim | URL pública do site (usada no RSS e no sitemap) |
+| `ADMIN_PASSWORD_HASH` | Sim | Gerada por `npm run admin:criar` |
+| `ADMIN_TOTP_SECRET` | Sim | Gerada por `npm run admin:criar` |
+| `BLOB_READ_WRITE_TOKEN` | Só para upload de capas | Token da Vercel Blob Store |
 
-Com Docker Desktop iniciado, execute na raiz do projeto:
+> Nunca versione o `.env.local`. Ele já está no `.gitignore`.
 
-```powershell
-docker run -d --name blog-db -e POSTGRES_PASSWORD=troque -e POSTGRES_DB=blog -p 5432:5432 postgres:17
-```
+## ☁️ Deploy (Vercel + Neon)
 
-Configure no `.env.local`:
+1. Crie o banco no Neon e rode `npm run db:push` apontando para ele.
+2. Importe o repositório na Vercel.
+3. Em **Settings → Environment Variables**, cadastre as variáveis da tabela acima.
+4. Para usar capas, crie uma **Blob Store** pública na Vercel e conecte-a ao projeto.
+5. Faça o deploy. Ao alterar variáveis depois, é preciso fazer **Redeploy**.
 
-```dotenv
-DATABASE_URL='postgres://postgres:troque@localhost:5432/blog?sslmode=disable'
-DATABASE_URL_UNPOOLED='postgres://postgres:troque@localhost:5432/blog?sslmode=disable'
-```
+### Trocar a senha do administrador
 
-Depois execute `npm run db:push` e `npm run dev`. Para enviar capas localmente, conecte uma Vercel Blob Store ao projeto e configure `BLOB_READ_WRITE_TOKEN` no `.env.local`.
+Rode `npm run admin:criar` de novo, atualize as variáveis na Vercel, faça o redeploy e apague as sessões ativas com `DELETE FROM sessoes;`.
 
-## Deploy
+## 📌 Próximos passos
 
-### Vercel + Neon
+- [ ] Testes automatizados para senha, TOTP, limite de tentativas e validação
+- [ ] CI com GitHub Actions (typecheck, lint e testes)
+- [ ] Migrations versionadas com `drizzle-kit generate` e `migrate`
+- [ ] Contador de visualizações por texto
 
-Crie o banco no Neon, execute `npm run db:push` com `DATABASE_URL`, configure as variáveis necessárias no projeto da Vercel e faça o deploy.
+## 👤 Autor
 
-Na Vercel, abra **Project Settings > Environment Variables** e cadastre estas variáveis para os ambientes **Production**, **Preview** e **Development**:
-
-```dotenv
-DATABASE_URL='postgresql://usuario:senha@host-pooler.neon.tech/neondb?sslmode=require&channel_binding=require'
-DATABASE_URL_UNPOOLED='postgresql://usuario:senha@host.neon.tech/neondb?sslmode=require&channel_binding=require'
-SITE_URL=https://seu-dominio.vercel.app
-ADMIN_PASSWORD_HASH=scrypt....
-ADMIN_TOTP_SECRET=...
-BLOB_READ_WRITE_TOKEN=
-```
-
-`DATABASE_URL` e `DATABASE_URL_UNPOOLED` são opcionais para o build, mas ambas devem apontar para o mesmo banco Neon.
-`SITE_URL` deve usar o domínio HTTPS definitivo do projeto.
-`BLOB_READ_WRITE_TOKEN` é obrigatório somente se o upload de capas estiver em uso.
-
-Após cadastrar ou alterar as variáveis, vá em **Deployments**, abra o menu do último deployment e selecione **Redeploy**. Em **Redeploy**, confirme o uso das variáveis atualizadas. Alterar uma variável não atualiza automaticamente um deployment já concluído.
-
-Para capas: no painel da Vercel, crie uma Blob Store com acesso **público**, marque a opção para adicionar `BLOB_READ_WRITE_TOKEN` e conecte a store aos ambientes desejados. Para desenvolvimento local, adicione esse token ao `.env.local` ou use `vercel env pull`. Nunca versione ou compartilhe o token. O painel aceita JPEG, PNG e WebP de até 5 MB; o envio exige uma sessão administrativa válida.
-
-### VPS
-
-Execute `npm run build && npm start` atrás de Nginx/Caddy com HTTPS e encaminhamento de `X-Forwarded-For`.
-
-## Segurança
-
-- Configure uma senha com pelo menos 14 caracteres e um aplicativo autenticador TOTP.
-- O painel exige sessão válida e todas as ações administrativas verificam novamente a sessão.
-- O cookie usa `HttpOnly`, `SameSite=Strict` e `Secure` em produção.
-- Rascunhos ficam fora de todas as consultas públicas, RSS e sitemap.
-- O Markdown usa `skipHtml` e não permite HTML cru ou `dangerouslySetInnerHTML`.
-- Para trocar a senha, execute `npm run admin:criar`, atualize as variáveis e apague as sessões existentes: `DELETE FROM sessoes;`.
+**Samyr Melo**, desenvolvedor full stack em Manaus – AM
+[LinkedIn](https://www.linkedin.com/in/dev-samyrmelo) · [GitHub](https://github.com/samyr-melo)
